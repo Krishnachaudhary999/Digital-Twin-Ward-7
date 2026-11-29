@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Twin on Trial: an interactive game about the legal issues and ethics of digital twins.">
+<title>Twin on Trial – Legal Issues and Ethics of Digital Twins</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='24' cy='32' r='18' fill='%231F5C4E'/%3E%3Ccircle cx='40' cy='32' r='18' fill='%23E9A23B' fill-opacity='.8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+  <span class="brand" onclick="go('home')">TWIN ON TRIAL</span>
+  <span class="sub">Legal Issues and Ethics of Digital Twins</span>
+  <span class="right"><span id="roomtag"></span><button onclick="go('home')">Home</button><button onclick="go('sources')">Sources</button></span>
+</div>
+<main id="app"><p class="muted"><span class="spinner"></span> Loading…</p></main>
+<footer>Educational game for a university course on digital twins. Not legal advice.</footer>
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

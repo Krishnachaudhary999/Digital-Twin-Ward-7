@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Architect – Build it. Run it. Defend it.</title>
+<meta name="description" content="A simulation game: design a digital twin, run it for 12 months, face legal and ethical incidents, and defend it before a Review Board.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='24' cy='32' r='18' fill='%231F5C4E'/%3E%3Ccircle cx='40' cy='32' r='18' fill='%23E9A23B' fill-opacity='.8'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --green:#1F5C4E; --green-dk:#0F2C25; --green-lt:#E7F0EC; --ink:#17211E; --muted:#5E6B67; --line:#D5E0DC; --bg:#F5F8F7;
+    --amber:#E9A23B; --teal:#1B9AAA; --red:#C8553D; --ok:#2E8B57; --violet:#6B4C9A;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); line-height:1.45; }
+  a { color:var(--green); }
+  .topbar { background:var(--green); color:#fff; padding:10px 22px; display:flex; align-items:center; gap:14px; }
+  .topbar b { letter-spacing:.04em; white-space:nowrap; }
+  .topbar .sub { opacity:.85; font-size:14px; }
+  .topbar .right { margin-left:auto; display:flex; gap:14px; font-size:14px; }
+  .topbar a, .topbar button { color:#fff; background:none; border:0; font:inherit; text-decoration:underline; cursor:pointer; padding:0; }
+  main { max-width:1220px; margin:0 auto; padding:22px 22px 40px; }
+  h1 { font-size:clamp(30px,4.6vw,54px); margin:4px 0 8px; line-height:1.05; }
+  h2 { font-size:clamp(21px,2.4vw,30px); margin:6px 0 10px; line-height:1.2; }
+  h3 { margin:0 0 6px; font-size:18px; }
+  .kicker { text-transform:uppercase; letter-spacing:.16em; font-size:12px; font-weight:800; color:var(--green); }
+  .lead { color:var(--muted); font-size:clamp(16px,1.6vw,19px); margin:0 0 14px; max-width:820px; }
+  .muted { color:var(--muted); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:10px; padding:12px 18px; font:inherit; font-weight:700; font-size:16px; cursor:pointer; background:var(--green); color:#fff; }
+  .btn:hover { filter:brightness(1.1); } .btn:disabled { opacity:.4; cursor:default; filter:none; }
+  .btn.alt { background:#fff; color:var(--green); border:2px solid var(--green); }
+  .btn.amber { background:var(--amber); color:var(--green-dk); }
+  .btn.small { padding:7px 12px; font-size:14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; box-shadow:0 2px 8px rgba(15,44,37,.06); }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media (max-width:900px) { .grid3 { grid-template-columns:1fr; } }
+  .scen { cursor:pointer; transition:transform .15s, box-shadow .15s; display:flex; flex-direction:column; gap:8px; }
+  .scen:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(15,44,37,.12); }
+  .scen svg { width:100%; height:120px; }
+  .tag { display:inline-block; font-size:12px; font-weight:700; border-radius:20px; padding:2px 10px; background:var(--green-lt); color:var(--green); margin-right:4px; }
+  .tag.red { background:#FBE3DE; color:#8E2E1C; } .tag.amber { background:#FBEBD0; color:#7A4F00; }
+
+  /* design studio */
+  .studio { display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:start; }
+  @media (max-width:980px) { .studio { grid-template-columns:1fr; } }
+  .module { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px; }
+  .module .q { font-weight:800; font-size:17px; }
+  .module .why { color:var(--muted); font-size:14px; margin:2px 0 10px; }
+  .choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:8px; }
+  .choice { text-align:left; background:var(--bg); border:2px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; font:inherit; color:var(--ink); }
+  .choice:hover { border-color:var(--green); }
+  .choice.on { border-color:var(--green); background:var(--green-lt); box-shadow:inset 0 0 0 1px var(--green); }
+  .choice .t { font-weight:700; display:flex; justify-content:space-between; gap:8px; }
+  .choice .c { font-weight:800; color:var(--green); white-space:nowrap; }
+  .choice .d { font-size:13px; color:var(--muted); margin-top:3px; }
+  .side { position:sticky; top:12px; }
+  .budget { height:14px; background:var(--line); border-radius:7px; overflow:hidden; margin:8px 0 4px; }
+  .budget div { height:100%; background:var(--green); transition:width .3s; }
+  .budget.over div { background:var(--red); }
+  .meter { margin:10px 0; } .meter .lab { display:flex; justify-content:space-between; font-weight:700; font-size:14px; }
+  .meter .bar { height:10px; border-radius:5px; background:var(--line); overflow:hidden; margin-top:4px; }
+  .meter .bar div { height:100%; border-radius:5px; transition:width .5s; }
+
+  /* operations */
+  .ops { display:grid; grid-template-columns:1fr 330px; gap:18px; align-items:start; }
+  @media (max-width:980px) { .ops { grid-template-columns:1fr; } }
+  .twinview { background:var(--green-dk); color:#fff; border-radius:16px; padding:16px; position:relative; overflow:hidden; }
+  .pair { display:grid; grid-template-columns:1fr 120px 1fr; align-items:center; gap:6px; }
+  .pair .side2 { text-align:center; }
+  .pair .lbl { font-size:12px; letter-spacing:.14em; font-weight:800; opacity:.8; margin-top:4px; }
+  .pair svg.icon { width:100%; max-width:220px; height:130px; }
+  .stream { position:relative; height:40px; }
+  .stream span { position:absolute; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:var(--amber); animation:flow 1.6s linear infinite; opacity:0; }
+  .stream span.back { background:#7FD1C7; animation-name:flowback; }
+  @keyframes flow { 0% { left:0; opacity:0; } 15% { opacity:1; } 85% { opacity:1; } 100% { left:calc(100% - 8px); opacity:0; } }
+  @keyframes flowback { 0% { left:calc(100% - 8px); opacity:0; } 15% { opacity:1; } 85% { opacity:1; } 100% { left:0; opacity:0; } }
+  .paused .stream span { animation-play-state:paused; opacity:.25; }
+  .pulse { animation:pulse 1.1s ease-in-out infinite; transform-origin:center; transform-box:fill-box; }
+  @keyframes pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
+  .paused .pulse { animation:none; }
+  canvas#chart { width:100%; height:170px; display:block; margin-top:10px; background:rgba(255,255,255,.04); border-radius:10px; }
+  .legend { display:flex; gap:16px; font-size:13px; margin-top:6px; opacity:.9; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:18px; height:3px; vertical-align:middle; margin-right:6px; border-radius:2px; }
+  .status { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .status .pill { background:rgba(255,255,255,.12); border-radius:20px; padding:3px 12px; font-weight:700; font-size:14px; }
+  .status .pill.warn { background:var(--red); }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  @media (max-width:640px) { .kpis { grid-template-columns:repeat(2,1fr); } }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .kpi .n { font-size:26px; font-weight:900; line-height:1.1; }
+  .kpi .l { font-size:13px; color:var(--muted); font-weight:700; }
+  .kpi .delta { font-size:13px; font-weight:800; margin-left:6px; }
+  .timeline { display:flex; gap:4px; margin:14px 0 6px; }
+  .timeline div { flex:1; height:10px; border-radius:3px; background:var(--line); position:relative; }
+  .timeline div.done { background:var(--green); } .timeline div.ev::after { content:""; position:absolute; left:50%; top:-5px; width:6px; height:6px; margin-left:-3px; border-radius:50%; background:var(--amber); }
+  .timeline div.now { background:var(--amber); }
+  .logpanel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; max-height:540px; overflow:auto; }
+  .logpanel .entry { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; border-bottom:1px dashed var(--line); padding:6px 0; }
+  .logpanel .entry.none { color:#A0AAA7; font-style:italic; }
+  .logpanel .entry.ev { color:#7A4F00; font-weight:700; }
+
+  /* event modal */
+  .overlay { position:fixed; inset:0; background:rgba(15,44,37,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:20; animation:fade .2s; }
+  @keyframes fade { from { opacity:0; } to { opacity:1; } }
+  .modal { background:#fff; border-radius:18px; max-width:760px; width:100%; max-height:92vh; overflow:auto; padding:22px 24px; box-shadow:0 20px 60px rgba(0,0,0,.3); animation:pop .25s; }
+  @keyframes pop { from { transform:translateY(12px) scale(.98); } to { transform:none; } }
+  .modal .alert { display:flex; gap:10px; align-items:center; color:var(--red); font-weight:800; letter-spacing:.08em; font-size:13px; text-transform:uppercase; }
+  .modal .situation { font-size:18px; margin:8px 0 14px; }
+  .opts { display:grid; gap:10px; }
+  .opt { text-align:left; background:var(--bg); border:2px solid var(--line); border-radius:12px; padding:12px 14px; font:inherit; cursor:pointer; color:var(--ink); }
+  .opt:hover { border-color:var(--green); background:var(--green-lt); }
+  .opt b { display:block; font-size:16px; } .opt span { color:var(--muted); font-size:14px; }
+  .outcome { border-radius:12px; padding:14px 16px; margin:10px 0; }
+  .outcome.good { background:#EEF8F1; border:1px solid #BFE3CC; } .outcome.bad { background:#FDECEA; border:1px solid #F3B8AE; } .outcome.mixed { background:#FFF6E5; border:1px solid #F1D39A; }
+  .deltas { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .deltas span { font-weight:800; font-size:13px; border-radius:8px; padding:3px 9px; background:#fff; border:1px solid var(--line); }
+  .lens { background:var(--green-dk); color:#fff; border-radius:12px; padding:14px 16px; margin-top:10px; font-size:15px; }
+  .lens a { color:#FFD58A; }
+  .lens .h { font-size:12px; letter-spacing:.14em; font-weight:800; color:#9FD9CF; margin-bottom:4px; }
+
+  /* review board */
+  .verdict { display:grid; grid-template-columns:1.1fr .9fr; gap:20px; align-items:start; }
+  @media (max-width:900px) { .verdict { grid-template-columns:1fr; } }
+  .badge { background:var(--green-dk); color:#fff; border-radius:18px; padding:22px; text-align:center; }
+  .badge .score { font-size:64px; font-weight:900; line-height:1; color:var(--amber); }
+  .badge .title { font-size:26px; font-weight:900; margin-top:6px; }
+  .finding { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .finding .ic { flex:0 0 26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:900; font-size:14px; }
+  .finding .ic.g { background:var(--ok); } .finding .ic.b { background:var(--red); } .finding .ic.t { background:var(--amber); color:var(--green-dk); }
+  table.hist { width:100%; border-collapse:collapse; font-size:14px; background:#fff; }
+  table.hist th, table.hist td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  table.hist th { background:var(--green); color:#fff; }
+  .note { background:#FFF6E5; border:1px solid #F1D39A; border-radius:10px; padding:10px 14px; color:#5E4100; }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 10px 18px; }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="topbar"><b>TWIN ARCHITECT</b><span class="sub">Build it · Run it · Defend it</span>
+  <span class="right"><button onclick="showIntro()">Restart</button><a href="arena.html">Ranked arena</a><a href="index.html">Twin on Trial quiz</a></span></div>
+<main id="app"></main>
+<footer>A teaching simulation on the legal issues and ethics of digital twins. Simplified on purpose; not legal advice.</footer>
+
+<script>
+"use strict";
+/* =====================================================================
+   CONTENT
+   ===================================================================== */
+const SRC = {
+  pld:   ["Directive (EU) 2024/2853 (Product Liability)", "https://eur-lex.europa.eu/eli/dir/2024/2853/oj"],
+  aiact: ["Regulation (EU) 2024/1689 (AI Act)", "https://eur-lex.europa.eu/eli/reg/2024/1689/oj"],
+  gdpr:  ["Regulation (EU) 2016/679 (GDPR)", "https://eur-lex.europa.eu/eli/reg/2016/679/oj"],
+  dnb:   ["CJEU C-203/22 Dun & Bradstreet (2025)", "https://curia.europa.eu/juris/liste.jsf?num=C-203/22"],
+  teller:["Teller (2021), Phil. Trans. R. Soc. A", "https://doi.org/10.1098/rsta.2021.0023"],
+  burr:  ["Burr et al. (2026), AI & Society", "https://doi.org/10.1007/s00146-025-02833-6"],
+  favela:["Favela & Amon (2023), IEEE DTPI", "https://doi.org/10.1109/DTPI59677.2023.10365409"],
+  bath:  ["University of Bath policy brief (2026)", "https://www.bath.ac.uk/publications/who-is-accountable-when-a-digital-twin-gets-it-wrong/"],
+};
+
+const ICONS = {
+  health: (c, dash) => `<svg class="icon" viewBox="0 0 200 130"><path class="pulse" d="M100 118 C 40 78, 18 52, 34 30 C 48 12, 78 14, 100 40 C 122 14, 152 12, 166 30 C 182 52, 160 78, 100 118 Z" fill="${dash ? "none" : c}" stroke="${c}" stroke-width="${dash ? 2.5 : 0}" stroke-dasharray="${dash ? "6 5" : ""}"/><polyline points="30,70 70,70 82,48 96,92 108,58 118,70 170,70" fill="none" stroke="${dash ? c : "#fff"}" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  city: (c, dash) => { const s = dash ? `fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="5 4"` : `fill="${c}"`;
+    return `<svg class="icon" viewBox="0 0 200 130"><rect x="18" y="58" width="30" height="62" ${s}/><rect x="54" y="28" width="34" height="92" ${s}/><rect x="94" y="46" width="28" height="74" ${s}/><rect x="128" y="18" width="30" height="102" ${s}/><rect x="164" y="64" width="22" height="56" ${s}/>
+    <g class="pulse"><circle cx="71" cy="16" r="5" fill="${dash ? "none" : "#E9A23B"}" stroke="#E9A23B" stroke-width="2"/></g><line x1="8" y1="122" x2="192" y2="122" stroke="${c}" stroke-width="3" ${dash ? 'stroke-dasharray="6 5"' : ""}/></svg>`; },
+  factory: (c, dash) => { const s = dash ? `fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="5 4"` : `fill="${c}"`;
+    return `<svg class="icon" viewBox="0 0 200 130"><path d="M14 120 V64 L54 84 V64 L94 84 V64 L134 84 V30 H160 V120 Z" ${s}/><rect x="140" y="8" width="14" height="22" ${s}/>
+    <g class="pulse" style="transform-origin:100px 104px"><circle cx="100" cy="104" r="12" fill="none" stroke="${dash ? c : "#fff"}" stroke-width="3"/><circle cx="100" cy="104" r="4" fill="${dash ? c : "#fff"}"/></g></svg>`; },
+};
+
+const SCENARIOS = {
+  health: {
+    name: "CardioTwin", where: "City Hospital", tagline: "A live digital twin of each heart-failure patient, fed by a wearable ECG patch.",
+    tags: [["Health data", "red"], ["Medical device", "amber"], ["High-risk AI", "amber"]],
+    signal: "Heart rate", unit: "bpm", base: 72, amp: 9, benefitUnit: "complications prevented", benefitScale: 1,
+    person: "patient", people: "patients", sensor: "a patient's wearable ECG patch",
+    act: "automatically lowered a drug dose", advise: "recommended lowering a drug dose",
+    flagged: "was flagged \"high risk\" by the twin and moved down the surgery waiting list",
+    group: "women over 70", partner: "A health insurer",
+    reuse: { ask: "A health insurer offers you money for monthly risk predictions about your patients, to set their premiums.", accept: "Sell the predictions",
+      lens: "Health data is special-category data under the GDPR, and reusing it to price insurance is a new, incompatible purpose. Burr et al. warn that twin predictions can turn health into a sliding scale of risk that insurers could exploit.", src: "burr", prohibited: false },
+    exit: { ask: "A patient whose twin you run has died. The family asks for a talking AI copy of him, and your data team wants to keep training on his twin.",
+      c: "Give the family a talking AI copy of him", cLens: "Favela & Amon warn about \"counterfeit people\": human twins that pass as real people. Teller argues that what happens to a twin after death should be agreed in advance." },
+  },
+  city: {
+    name: "CityFlow", where: "Northport City", tagline: "A real-time twin of the city's traffic, cameras and traffic lights.",
+    tags: [["Critical infrastructure", "amber"], ["Public surveillance", "red"], ["High-risk AI", "amber"]],
+    signal: "Cars per minute", unit: "cars/min", base: 48, amp: 14, benefitUnit: "accidents prevented", benefitScale: 1,
+    person: "resident", people: "residents", sensor: "a traffic camera at a busy junction",
+    act: "switched the traffic lights by itself", advise: "recommended a new traffic-light timing",
+    flagged: "was flagged \"dangerous driver\" by the twin and fined automatically",
+    group: "people in districts with few sensors", partner: "The police",
+    reuse: { ask: "The police ask you to use CityFlow's movement data to predict which individual residents are likely to commit crimes.", accept: "Build the crime-prediction feature",
+      lens: "The AI Act bans AI that predicts whether a person will commit a crime based solely on profiling or personality traits (Art. 5(1)(d)). The bans have applied since 2 February 2025.", src: "aiact", prohibited: true },
+    exit: { ask: "A resident moving away asks you to erase every trace of them from CityFlow. Your data team wants to keep their travel history for training.",
+      c: "Keep it, but stop showing it to them", cLens: "Hiding data from someone does not erase it. Under the GDPR, people can ask for their personal data to be erased, and a twin must be designed so that erasure is possible." },
+  },
+  factory: {
+    name: "FactoryMind", where: "Volta Car Parts", tagline: "A twin of the production line: machines, schedules and the workers who run them.",
+    tags: [["Worker data", "red"], ["Machinery", "amber"], ["Employment AI", "amber"]],
+    signal: "Press temperature", unit: "°C", base: 180, amp: 12, benefitUnit: "breakdowns prevented", benefitScale: 1,
+    person: "worker", people: "workers", sensor: "a temperature sensor on the main press",
+    act: "stopped the line and reassigned workers by itself", advise: "recommended stopping the line",
+    flagged: "was flagged \"low productivity\" by the twin and taken off a shift",
+    group: "older workers and part-timers", partner: "Management",
+    reuse: { ask: "Management wants FactoryMind to read workers' faces on camera to detect stress and anger, and to use that in shift planning.", accept: "Add emotion recognition",
+      lens: "The AI Act bans AI that infers emotions at the workplace, except for medical or safety reasons (Art. 5(1)(f)). The bans have applied since 2 February 2025.", src: "aiact", prohibited: true },
+    exit: { ask: "A worker is leaving and asks for their personal twin to be deleted. Management wants to keep it to plan the new hire's shifts.",
+      c: "Keep it, but stop showing it to them", cLens: "Hiding data from someone does not erase it. Workers keep their GDPR rights, and consent at work is rarely truly free." },
+  },
+};
+
+/* Design modules. eff: A=accuracy, T=trust, L=legal risk. p: principle points. */
+const MODULES = [
+  { id: "data", q: "What data will the twin collect?", why: "More data can make the twin sharper, but it adds privacy risk (GDPR data minimisation).", opts: [
+    { id: "min", t: "Only what's needed", d: "The signals the twin really uses", cost: 8, eff: { A: 10 }, p: { privacy: 20 } },
+    { id: "broad", t: "Broad", d: "Plus location and lifestyle data", cost: 14, eff: { A: 20, L: 5 }, p: { privacy: -5 } },
+    { id: "all", t: "Everything we can get", d: "Plus data bought from third parties", cost: 20, eff: { A: 25, L: 15, T: -5 }, p: { privacy: -25 }, f: ["thirdParty"] } ] },
+  { id: "basis", q: "How do people agree to it?", why: "Twins of people need a valid legal basis; consent must be free, informed and easy to withdraw.", opts: [
+    { id: "tnc", t: "Hidden in the terms", d: "One checkbox on page 14", cost: 0, eff: { L: 15, T: -10 }, p: { privacy: -15, autonomy: -15 } },
+    { id: "consent", t: "Clear consent", d: "Plain language + a dashboard to change your mind", cost: 8, eff: { T: 10 }, p: { privacy: 10, autonomy: 15 }, f: ["consent"] },
+    { id: "dpia", t: "Consent + impact assessment", d: "Plus a DPIA reviewed by a data-protection officer", cost: 14, eff: { T: 10, L: -10 }, p: { privacy: 20, autonomy: 15, accountability: 10 }, f: ["consent", "dpia"] } ] },
+  { id: "auto", q: "How much may the twin do by itself?", why: "The move from advising to acting is the key legal line: responsibility shifts to the makers.", opts: [
+    { id: "show", t: "Show", d: "Displays data only", cost: 4, rate: .4, p: { autonomy: 10 } },
+    { id: "predict", t: "Predict", d: "Forecasts what will happen", cost: 6, rate: .7, p: { autonomy: 8 } },
+    { id: "advise", t: "Advise", d: "Suggests actions; a human decides", cost: 8, rate: 1.0, p: { autonomy: 5 }, f: ["advise"] },
+    { id: "act", t: "Act", d: "Takes actions by itself", cost: 10, rate: 1.4, eff: { L: 5 }, p: { autonomy: -15 }, f: ["act"] } ] },
+  { id: "transp", q: "Can people see why it decided?", why: "People must be able to understand and challenge decisions about them (GDPR Art. 22, Dun & Bradstreet).", opts: [
+    { id: "black", t: "Black box", d: "No explanations", cost: 0, eff: { L: 5 }, p: { transparency: -25 } },
+    { id: "explain", t: "Explanations + appeal", d: "Main factors shown, a route to challenge", cost: 10, eff: { T: 5 }, p: { transparency: 20, autonomy: 5 }, f: ["explain"] },
+    { id: "open", t: "Open model", d: "Explanations, appeal and a published model card", cost: 14, eff: { T: 8 }, p: { transparency: 30, autonomy: 5 }, f: ["explain", "open"] } ] },
+  { id: "logs", q: "Will you keep decision logs?", why: "Logs are your evidence. Without them, courts can presume a defect (Product Liability Directive, Arts. 9–10).", opts: [
+    { id: "none", t: "No logs", d: "Saves money and storage", cost: 0, p: { accountability: -20 } },
+    { id: "logs", t: "Full decision logs", d: "Data, model version, output, the human's reason", cost: 8, p: { accountability: 20 }, f: ["logs"] } ] },
+  { id: "over", q: "Who watches the twin?", why: "High-risk AI needs effective human oversight, including a way to stop it (AI Act Art. 14).", opts: [
+    { id: "rubber", t: "Staff click \"accept\"", d: "No training, no checks", cost: 0, p: { accountability: -10, autonomy: -10 } },
+    { id: "trained", t: "Trained reviewers", d: "Override tracking + a stop button", cost: 10, p: { autonomy: 15, accountability: 10 }, f: ["oversight"] } ] },
+  { id: "sec", q: "How secure is it?", why: "A twin is a map of the real system. A security weakness can make a product defective.", opts: [
+    { id: "basic", t: "Basic", d: "Passwords and hope", cost: 0 },
+    { id: "design", t: "Security by design", d: "Segmentation, patching, monitoring", cost: 10, eff: { T: 3 }, p: { accountability: 5 }, f: ["security"] } ] },
+  { id: "bias", q: "Test for bias before launch?", why: "Twins can be less accurate for under-represented groups (Burr et al., 2026).", opts: [
+    { id: "no", t: "No", d: "The average accuracy looks fine", cost: 0, p: { fairness: -15 } },
+    { id: "yes", t: "Subgroup testing", d: "Check accuracy for each group", cost: 8, eff: { A: 3 }, p: { fairness: 25 }, f: ["bias"] } ] },
+  { id: "contract", q: "What do your contracts say?", why: "Many parties build a twin. Contracts decide who pays when it goes wrong.", opts: [
+    { id: "std", t: "Vendor's standard terms", d: "Their liability is capped at the fee", cost: 0, p: { accountability: -5 } },
+    { id: "neg", t: "Negotiated + insured", d: "Clear roles, liability split, insurance", cost: 6, eff: { L: -5 }, p: { accountability: 10 }, f: ["contract"] } ] },
+];
+const BUDGET = 70, MONTHS = 12, MONTH_MS = new URLSearchParams(location.search).has("fast") ? 250 : 2300;
+const DEFAULTS = { data: "min", basis: "consent", auto: "advise", transp: "black", logs: "none", over: "rubber", sec: "basic", bias: "no", contract: "std" };
+const PRINCIPLES = [["privacy", "Privacy"], ["fairness", "Fairness"], ["transparency", "Transparency"], ["accountability", "Accountability"], ["autonomy", "Human agency"], ["beneficence", "Benefit"]];
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+let SC = null, scKey = null, design = null, S = null, F = null;
+let raf = null, monthTimer = null, running = false;
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const opt = (m, id) => MODULES.find(x => x.id === m).opts.find(o => o.id === id);
+const src = k => `<a href="${SRC[k][1]}" target="_blank" rel="noopener">${esc(SRC[k][0])}</a>`;
+function stopAll() { running = false; cancelAnimationFrame(raf); clearTimeout(monthTimer); }
+
+/* =====================================================================
+   1. INTRO
+   ===================================================================== */
+function showIntro() {
+  stopAll(); closeModal();
+  const cards = Object.entries(SCENARIOS).map(([k, s]) => `
+    <div class="card scen" onclick="pickScenario('${k}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')pickScenario('${k}')">
+      <div style="background:var(--green-dk);border-radius:10px;padding:8px">${ICONS[k]("#7FD1C7", false)}</div>
+      <h3>${esc(s.name)}</h3><div class="muted">${esc(s.tagline)}</div>
+      <div>${s.tags.map(([t, c]) => `<span class="tag ${c}">${esc(t)}</span>`).join("")}</div>
+      <button class="btn" style="margin-top:auto">Build this twin</button></div>`).join("");
+  app.innerHTML = `<div class="kicker">A digital-twin simulation · about 10 minutes</div>
+    <h1>Twin Architect</h1>
+    <p class="lead">You are the lead developer of a digital twin. <b>Build it</b> on a limited budget, <b>run it</b> for 12 months while real-world incidents hit, then <b>defend it</b> before the Review Board. Every choice has a legal and ethical consequence, and the law behind it is shown as you play.</p>
+    <div class="grid3">${cards}</div>
+    <h2 style="margin-top:28px">How it works</h2>
+    <div class="grid3">
+      <div class="card"><h3>1 · Build</h3><div class="muted">Spend ${BUDGET} credits on 9 design decisions: data, consent, autonomy, transparency, logs, oversight, security, bias testing, contracts. You can't afford everything.</div></div>
+      <div class="card"><h3>2 · Run</h3><div class="muted">Watch the physical system and its twin side by side. Incidents arrive: a faulty sensor, a person asking "why me?", a tempting data deal, a cyberattack, a regulator's audit…</div></div>
+      <div class="card"><h3>3 · Defend</h3><div class="muted">The Review Board scores benefit, trust and legal risk, draws your ethics profile, and shows which design choices would have changed the outcome.</div></div>
+    </div>${historyTable()}`;
+}
+function pickScenario(k) { if (k !== scKey || !design) design = Object.assign({}, DEFAULTS); scKey = k; SC = SCENARIOS[k]; showStudio(); window.scrollTo(0, 0); }
+
+/* =====================================================================
+   2. DESIGN STUDIO
+   ===================================================================== */
+function designTotals(d) {
+  let cost = 0, A = 50, T = 50, L = 10, rate = 1, flags = new Set(), p = { privacy: 50, fairness: 50, transparency: 50, accountability: 50, autonomy: 50 };
+  for (const m of MODULES) {
+    const o = opt(m.id, d[m.id]); cost += o.cost;
+    const e = o.eff || {}; A += e.A || 0; T += e.T || 0; L += e.L || 0;
+    if (o.rate) rate = o.rate;
+    (o.f || []).forEach(x => flags.add(x));
+    for (const [k, v] of Object.entries(o.p || {})) p[k] += v;
+  }
+  return { cost, A: clamp(A), T: clamp(T), L: clamp(L), rate, flags, p };
+}
+function meterHTML(label, v, color, invert) {
+  return `<div class="meter"><div class="lab"><span>${label}</span><span>${Math.round(v)}${invert ? " (lower is better)" : ""}</span></div><div class="bar"><div style="width:${v}%;background:${color}"></div></div></div>`;
+}
+function showStudio() {
+  stopAll();
+  const tot = designTotals(design), left = BUDGET - tot.cost;
+  const mods = MODULES.map((m, i) => `<div class="module"><div class="q">${i + 1}. ${esc(m.q)}</div><div class="why">${esc(m.why)}</div>
+    <div class="choices">${m.opts.map(o => `<button class="choice ${design[m.id] === o.id ? "on" : ""}" onclick="setDesign('${m.id}','${o.id}')" aria-pressed="${design[m.id] === o.id}">
+      <div class="t"><span>${esc(o.t)}</span><span class="c">${o.cost}</span></div><div class="d">${esc(o.d)}</div></button>`).join("")}</div></div>`).join("");
+  app.innerHTML = `<div class="kicker">Step 1 of 3 · Design studio · ${esc(SC.name)} at ${esc(SC.where)}</div>
+    <h2>Build your twin</h2><p class="lead">${esc(SC.tagline)} Choose one option per row. Credits you don't spend become a reserve for emergencies.</p>
+    <div class="studio"><div>${mods}</div>
+      <div class="side"><div class="card">
+        <div class="kicker">Budget</div>
+        <div style="font-size:30px;font-weight:900">${tot.cost} / ${BUDGET} credits</div>
+        <div class="budget ${left < 0 ? "over" : ""}"><div style="width:${clamp(100 * tot.cost / BUDGET)}%"></div></div>
+        <div class="muted">${left >= 0 ? `Reserve for emergencies: <b>${left}</b>` : `<b style="color:var(--red)">Over budget by ${-left}.</b> Drop something.`}</div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+        <div class="kicker">Forecast at launch</div>
+        ${meterHTML("Twin accuracy", tot.A, "var(--teal)")}
+        ${meterHTML("Public trust", tot.T, "var(--ok)")}
+        ${meterHTML("Legal risk", tot.L, "var(--red)", true)}
+        <div class="muted" style="font-size:13px;margin:6px 0 12px">The real test comes later: incidents will reveal what your design is missing.</div>
+        <button class="btn" style="width:100%" ${left < 0 ? "disabled" : ""} onclick="launch()">Launch the twin ▶</button>
+        <button class="btn alt small" style="width:100%;margin-top:8px" onclick="showIntro()">Choose another twin</button>
+      </div></div></div>`;
+}
+function setDesign(m, o) { design[m] = o; const y = window.scrollY; showStudio(); window.scrollTo(0, y); }
+
+/* =====================================================================
+   3. OPERATIONS
+   ===================================================================== */
+const SCHEDULE = { 2: "fault", 3: "explain", 5: "reuse", 6: "bias", 7: "attack", 8: "update", 10: "audit", 11: "exit" };
+function launch() {
+  const tot = designTotals(design);
+  F = tot.flags;
+  S = { month: 0, A: tot.A, T: tot.T, L: tot.L, reserve: BUDGET - tot.cost, benefit: 0, rate: tot.rate, p: tot.p, paused: 0,
+        faultUntil: -1, logs: [], findings: [], missed: {}, decisions: [], chart: [], t: 0, last: null };
+  for (let i = 0; i < 200; i++) pushSample();
+  showOps(); running = true; animate(); scheduleMonth();
+}
+function addMissed(flag, pts) { if (pts > 0 && !F.has(flag)) S.missed[flag] = (S.missed[flag] || 0) + pts; }
+function harm() { return (F.has("act") || F.has("advise")) && !F.has("oversight"); }
+
+function showOps() {
+  app.innerHTML = `<div class="kicker">Step 2 of 3 · Operations · ${esc(SC.name)}</div>
+    <div class="ops"><div>
+      <div class="twinview" id="tv">
+        <div class="status"><span class="pill" id="mpill">Month 0 / ${MONTHS}</span><span class="pill" id="spill">Twin running</span><span class="pill" id="sync">Sync –</span>
+          <span style="margin-left:auto" class="row"><button class="btn small amber" id="playbtn" onclick="togglePlay()">Pause</button></span></div>
+        <div class="pair">
+          <div class="side2">${ICONS[scKey]("#F2F5F4", false)}<div class="lbl">PHYSICAL WORLD</div></div>
+          <div class="stream" id="stream">${[0, .4, .8, 1.2].map(d => `<span style="animation-delay:${d}s"></span>`).join("")}${[.2, 1.0].map(d => `<span class="back" style="animation-delay:${d}s"></span>`).join("")}</div>
+          <div class="side2">${ICONS[scKey]("#7FD1C7", true)}<div class="lbl">DIGITAL TWIN</div></div>
+        </div>
+        <canvas id="chart" width="900" height="170" aria-label="Live chart of the real signal and the twin's estimate"></canvas>
+        <div class="legend"><span><i style="background:#F2F5F4"></i>Real ${esc(SC.signal.toLowerCase())}</span><span><i style="background:#7FD1C7"></i>Twin's estimate</span><span><i style="background:#C8553D"></i>Twin out of sync</span></div>
+      </div>
+      <div class="timeline" id="tl">${Array.from({ length: MONTHS }, (_, i) => `<div class="${SCHEDULE[i + 1] ? "ev" : ""}" title="Month ${i + 1}"></div>`).join("")}</div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="logpanel"><div class="kicker">Evidence log</div>
+      <div class="muted" style="font-size:13px;margin-bottom:6px">${F.has("logs") ? "Full decision logs are on. This is what you can prove later." : "Decision logs are OFF. Watch what you will not be able to prove."}</div>
+      <div id="log"></div></div></div>`;
+  renderKPIs();
+}
+function renderKPIs(d) {
+  const k = [["Benefit", Math.round(S.benefit), SC.benefitUnit, "B", "var(--teal)"], ["Public trust", Math.round(S.T), "out of 100", "T", "var(--ok)"],
+             ["Legal risk", Math.round(S.L), "lower is better", "L", "var(--red)"], ["Reserve", Math.round(S.reserve), "credits", "R", "var(--green)"]];
+  const el = document.getElementById("kpis"); if (!el) return;
+  el.innerHTML = k.map(([l, n, sub, key, c]) => {
+    const dv = d && d[key] ? d[key] : 0, good = key === "L" ? dv < 0 : dv > 0;
+    if (key === "R" && n < 0) c = "var(--red)";
+    return `<div class="kpi"><div class="l">${l}</div><div class="n" style="color:${c}">${n}${dv ? `<span class="delta" style="color:${good ? "var(--ok)" : "var(--red)"}">${dv > 0 ? "+" : ""}${Math.round(dv)}</span>` : ""}</div><div class="l" style="font-weight:500">${sub}</div></div>`;
+  }).join("");
+  const tl = document.getElementById("tl");
+  if (tl) [...tl.children].forEach((c, i) => { c.classList.toggle("done", i < S.month); c.classList.toggle("now", i === S.month && S.month < MONTHS); });
+  const m = document.getElementById("mpill"); if (m) m.textContent = `Month ${S.month} / ${MONTHS}`;
+  const sp = document.getElementById("spill"); if (sp) { sp.textContent = S.paused > 0 ? "Twin paused" : (S.month >= S.faultUntil ? "Twin running" : "Sensor fault!"); sp.classList.toggle("warn", S.paused > 0 || S.month < S.faultUntil); }
+  const tv = document.getElementById("tv"); if (tv) tv.classList.toggle("paused", S.paused > 0 || !running);
+}
+function log(text, kind = "") {
+  S.logs.unshift({ text, kind });
+  const el = document.getElementById("log");
+  if (el) el.innerHTML = S.logs.slice(0, 80).map(e => `<div class="entry ${e.kind}">${esc(e.text)}</div>`).join("");
+}
+function monthlyLog() {
+  const m = `M${String(S.month).padStart(2, "0")}`;
+  if (S.paused > 0) return log(`${m} · twin paused · manual operation`);
+  if (!F.has("logs")) return log(`${m} · (no record kept)`, "none");
+  const ver = "v1." + Math.max(0, S.decisions.filter(x => x.ev === "update" && x.choice !== "skip").length + 0);
+  const who = F.has("oversight") ? "reviewer accepted, reason recorded" : F.has("act") ? "executed automatically" : "staff accepted";
+  log(`${m} · model ${ver} · inputs OK · ${F.has("act") ? SC.act : SC.advise} · ${who}`);
+}
+
+/* chart: real signal vs twin estimate */
+function pushSample() {
+  const t = S.t++, base = SC.base, amp = SC.amp;
+  const real = base + amp * Math.sin(t / 14) + amp * .35 * Math.sin(t / 3.7) + (Math.random() - .5) * amp * .25;
+  let err = (100 - S.A) / 100 * amp * 1.2 * Math.sin(t / 9 + 1) + (Math.random() - .5) * amp * (100 - S.A) / 160;
+  const fault = S.month < S.faultUntil;
+  if (fault) err = amp * 1.6 + Math.sin(t / 2) * amp * .3;
+  const twin = S.paused > 0 ? null : real + err;
+  S.chart.push({ real, twin, bad: fault || Math.abs(err) > amp * .55 });
+  if (S.chart.length > 200) S.chart.shift();
+}
+function drawChart() {
+  const c = document.getElementById("chart"); if (!c) return;
+  const w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const lo = SC.base - SC.amp * 3, hi = SC.base + SC.amp * 3, y = v => h - 14 - (v - lo) / (hi - lo) * (h - 28), x = i => i / 199 * w;
+  g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 1;
+  for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(0, h * k / 4); g.lineTo(w, h * k / 4); g.stroke(); }
+  g.fillStyle = "rgba(200,85,61,.22)";
+  S.chart.forEach((p, i) => { if (p.bad && p.twin !== null) g.fillRect(x(i) - 2, 0, w / 199 + 1, h); });
+  const line = (key, color, width) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); let on = false;
+    S.chart.forEach((p, i) => { const v = p[key]; if (v === null) { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; }); g.stroke(); };
+  line("real", "#F2F5F4", 2); line("twin", "#7FD1C7", 2.2);
+  g.fillStyle = "rgba(255,255,255,.7)"; g.font = "12px system-ui"; g.fillText(`${SC.signal} (${SC.unit})`, 8, 14);
+  const last = S.chart[S.chart.length - 1], sync = document.getElementById("sync");
+  if (sync) sync.textContent = last && last.twin !== null ? `Sync ${Math.max(0, Math.round(100 - Math.abs(last.twin - last.real) / SC.amp * 45))}%` : "Sync –";
+}
+let lastFrame = 0;
+function animate(ts = 0) {
+  if (ts - lastFrame > 70 && running && !document.querySelector(".overlay")) { pushSample(); lastFrame = ts; }
+  drawChart(); raf = requestAnimationFrame(animate);
+}
+function togglePlay() {
+  running = !running;
+  document.getElementById("playbtn").textContent = running ? "Pause" : "Resume";
+  renderKPIs(); if (running) scheduleMonth(); else clearTimeout(monthTimer);
+}
+function scheduleMonth() { clearTimeout(monthTimer); monthTimer = setTimeout(nextMonth, MONTH_MS); }
+function nextMonth() {
+  if (!running || document.querySelector(".overlay")) return;
+  S.month++;
+  const before = { B: S.benefit, T: S.T, L: S.L, R: S.reserve };
+  if (S.paused > 0) S.paused--;
+  else S.benefit += S.rate * S.A / 100 * 10 * SC.benefitScale;
+  S.A = clamp(S.A - 0.8);
+  if (F.has("thirdParty")) S.L = clamp(S.L + 1);
+  if (F.has("act") && !F.has("oversight") && !S.paused) S.L = clamp(S.L + 1.5);   // unchecked automatic actions add exposure
+  monthlyLog();
+  renderKPIs({ B: S.benefit - before.B, T: S.T - before.T, L: S.L - before.L, R: S.reserve - before.R });
+  if (S.month >= MONTHS) return setTimeout(showVerdict, 900);
+  const ev = SCHEDULE[S.month];
+  if (ev) setTimeout(() => openEvent(ev), 500); else scheduleMonth();
+}
+
+/* =====================================================================
+   EVENTS
+   ===================================================================== */
+function apply(o) {
+  const before = { B: S.benefit, T: S.T, L: S.L, R: S.reserve };
+  S.T = clamp(S.T + (o.T || 0)); S.L = clamp(S.L + (o.L || 0)); S.A = clamp(S.A + (o.A || 0));
+  S.reserve += (o.R || 0); S.benefit = Math.max(0, S.benefit + (o.B || 0));
+  if (o.pause) S.paused = Math.max(S.paused, o.pause);
+  for (const [k, v] of Object.entries(o.p || {})) S.p[k] = (S.p[k] || 50) + v;
+  return { B: S.benefit - before.B, T: S.T - before.T, L: S.L - before.L, R: S.reserve - before.R };
+}
+const EVENTS = {
+  fault: () => {
+    S.faultUntil = S.month + 1;
+    const h = harm();
+    const did = F.has("act") ? SC.act : F.has("advise") ? SC.advise : "showed misleading numbers";
+    return {
+      title: "Sensor fault", text: `${cap(SC.sensor)} starts sending wrong values. Based on the bad data, the twin ${did}.${h ? ` Nobody checked it. A ${SC.person} was harmed.` : F.has("oversight") ? " Your trained reviewers noticed that the values looked odd." : " Staff noticed the strange numbers."}`,
+      choices: [
+        { id: "pause", b: "Pause the twin, warn everyone, investigate", s: "Costs 4 credits and one month of benefit", go: () => {
+          const pts = h ? (F.has("logs") ? 10 : 20) : (F.has("logs") ? 0 : 5); addMissed("logs", F.has("logs") ? 0 : (h ? 10 : 5)); addMissed("oversight", h ? 10 : 0);
+          const d = apply({ R: -4, pause: 1, L: pts, T: h ? -5 : 5, p: { accountability: 10, transparency: 5 } });
+          return { kind: h || !F.has("logs") ? "mixed" : "good", d, text: h ? `Being open limits the damage, but harm already happened. ${F.has("logs") ? "Your logs show the sensor sent bad data, so the liability is shared." : "With no logs, you can't show what went wrong."}` : (F.has("logs") ? "No one was harmed. Being open earns trust." : "No one was harmed, but without logs you can't find the root cause."),
+            lens: "Software counts as a product under the new EU Product Liability Directive, and a court can order the maker to disclose evidence. Makers liable for the same damage can be held jointly and severally liable. The \"human guarantee\" (Teller, 2021) only works if humans really check the output.", src: "pld" }; } },
+        { id: "quiet", b: "Patch it quietly and keep running", s: "No cost now", go: () => {
+          const pts = h ? (F.has("logs") ? 20 : 30) : 5; addMissed("logs", h && !F.has("logs") ? 10 : 0); addMissed("oversight", h ? 15 : 0);
+          const d = apply({ L: pts, T: h ? -20 : -5, p: { accountability: -20, transparency: -15 } });
+          return { kind: "bad", d, text: h ? "A journalist found the harmed " + SC.person + "'s story. Hiding a known defect makes everything worse." : "Nobody was hurt, but staff saw the cover-up and trust dropped.",
+            lens: "Hiding a defect does not remove liability: the new directive lets courts presume a defect when the maker does not disclose evidence (Art. 10).", src: "pld" }; } },
+        { id: "blame", b: "Publicly blame the sensor maker", s: "Shift the blame", go: () => {
+          const pts = F.has("logs") ? (h ? 8 : 0) : (h ? 25 : 10); addMissed("logs", F.has("logs") ? 0 : (h ? 17 : 10)); addMissed("contract", F.has("contract") ? 0 : 5);
+          const d = apply({ L: pts + (F.has("contract") ? 0 : 5), T: -4, p: { accountability: F.has("logs") ? 5 : -10 } });
+          return { kind: F.has("logs") ? "mixed" : "bad", d, text: F.has("logs") ? "Your logs prove the sensor caused it, so the sensor maker shares the liability." + (F.has("contract") ? " Your contract already sets out who pays." : " Without a negotiated contract, sorting out who pays takes months.") : "You can't prove it. Without logs, the court can order disclosure and presume that your twin was defective.",
+            lens: "When proof is too hard because of technical complexity, or the maker doesn't disclose evidence, courts can presume a defect (Arts. 9–10). Good logs and clear contracts decide who really pays.", src: "pld" }; } },
+      ] };
+  },
+  explain: () => ({
+    title: "\"Why me?\"", text: `A ${SC.person} ${SC.flagged}. They ask you why, and want to challenge it.`,
+    choices: [
+      { id: "code", b: "Send them the source code", s: "Technically everything is in there", go: () => { const d = apply({ L: 10, T: -5, p: { transparency: -5 } }); addMissed("explain", 10);
+        return { kind: "bad", d, text: "They can't read it, and neither could a court. That is not an explanation.", lens: "The EU Court ruled that people must get an explanation they can understand and challenge. Simply handing over the algorithm is not enough (Dun & Bradstreet, 2025).", src: "dnb" }; } },
+      { id: "explain", b: "Explain the main factors and offer a human review", s: F.has("explain") ? "Your system already supports this" : "Costs 8 credits: you must build the tool in a hurry", go: () => {
+        const d = apply(F.has("explain") ? { T: 10, L: -5, p: { transparency: 15, autonomy: 10 } } : { R: -8, T: 5, p: { transparency: 10, autonomy: 5 } }); addMissed("explain", F.has("explain") ? 0 : 5);
+        return { kind: "good", d, text: F.has("explain") ? "They understand the decision, a reviewer corrects one wrong input, and they accept the outcome." : "It works, but building explanations after launch costs time and money.", lens: "GDPR Art. 22 gives people a right to human review of automated decisions. The explanation must show which data was used and how (Dun & Bradstreet, 2025).", src: "dnb" }; } },
+      { id: "refuse", b: "Refuse: it's a trade secret", s: "Protect the model", go: () => { const d = apply({ L: 15, T: -10, p: { transparency: -20, autonomy: -10 } }); addMissed("explain", 15);
+        return { kind: "bad", d, text: "They complain to the data-protection authority.", lens: "A trade secret is not a blanket excuse. The protected information goes to a court or regulator, who decides what the person may see (Dun & Bradstreet, 2025).", src: "dnb" }; } },
+    ] }),
+  reuse: () => {
+    const r = SC.reuse;
+    return { title: "A tempting offer", text: r.ask + " It would bring in 20 credits.", choices: [
+      { id: "accept", b: r.accept, s: "+20 credits", go: () => { const d = apply({ R: 20, L: r.prohibited ? 35 : 25, T: -20, p: { privacy: -25, autonomy: r.prohibited ? -15 : -5 } });
+        return { kind: "bad", d, text: r.prohibited ? "This crosses a legal red line. It is a banned practice, not just a risky one." : "Patients find out, and many withdraw their consent.", lens: r.lens, src: r.src }; } },
+      { id: "refuse", b: "Refuse", s: "Keep the twin to its purpose", go: () => { const d = apply({ T: 5, p: { privacy: 10 } });
+        return { kind: "good", d, text: "You keep the twin to the purpose people agreed to.", lens: r.lens, src: r.src }; } },
+      { id: "aggregate", b: "Offer only anonymised, aggregated statistics under a contract", s: "+8 credits", go: () => { const L = r.prohibited ? 0 : (F.has("dpia") ? 0 : 8); addMissed("dpia", L);
+        const d = apply({ R: 8, L, p: { privacy: -2 } });
+        return { kind: L ? "mixed" : "good", d, text: F.has("dpia") ? "Your impact assessment already covered this kind of sharing, so it's a safe compromise." : "A reasonable compromise, but with no impact assessment you can't show it is safe.", lens: r.lens, src: r.src }; } },
+    ] };
+  },
+  bias: () => {
+    const pre = F.has("bias") ? 0 : -5; apply({ T: pre });
+    return { title: "Unequal accuracy", text: `New data shows the twin is less accurate for ${SC.group}. ${F.has("bias") ? "Your pre-launch subgroup tests had already flagged it, so the gap is small." : "Nobody tested this group before launch, and the gap is large."}`,
+      choices: [
+        { id: "retrain", b: "Retrain with representative data", s: `Costs ${F.has("bias") ? 4 : 10} credits`, go: () => { addMissed("bias", F.has("bias") ? 0 : 6); const d = apply({ R: F.has("bias") ? -4 : -10, A: 5, T: 5, L: -5, p: { fairness: 15 } });
+          return { kind: "good", d, text: "Accuracy improves for everyone.", lens: "Burr et al. (2026) warn that bias in twins can lock in through feedback loops and turn health into a sliding scale of risk. Fix it early.", src: "burr" }; } },
+        { id: "review", b: "Add human review for this group and tell them", s: "Costs 3 credits", go: () => { const d = apply({ R: -3, T: 5, p: { fairness: 8, transparency: 5 } });
+          return { kind: "mixed", d, text: "A sensible stopgap, but the model itself is still unfair.", lens: "Human review helps, but fairness has to be designed in. Test every group before launch.", src: "burr" }; } },
+        { id: "ignore", b: "Ignore it: the average accuracy is fine", s: "No cost", go: () => { addMissed("bias", 10); const d = apply({ L: F.has("bias") ? 5 : 15, T: -10, p: { fairness: -20 } });
+          return { kind: "bad", d, text: "An average hides the people the twin fails. A discrimination complaint follows.", lens: "Twins built on unrepresentative data are less accurate for under-represented groups, and the harm falls on them.", src: "burr" }; } },
+      ] };
+  },
+  attack: () => {
+    if (F.has("security")) return { title: "Cyberattack blocked", text: "Someone tried to poison the twin's data and get into the control systems. Your segmented, patched design stopped them.",
+      choices: [{ id: "ok", b: "Log it and carry on", s: "", go: () => { const d = apply({ T: 3, p: { accountability: 5 } });
+        return { kind: "good", d, text: "Security by design paid off.", lens: "A twin is a detailed map of the real system. Under the new directive, a product can be defective because of a cybersecurity weakness.", src: "pld" }; } }] };
+    return { title: "Cyberattack", text: "Attackers got into the twin and altered some of its data. They may have reached personal data.", choices: [
+      { id: "report", b: "Isolate the systems, report within 72 hours, tell the people affected", s: "Costs one month of benefit", go: () => { addMissed("security", 10); const d = apply({ pause: 1, L: 10, T: -6, p: { accountability: 10, transparency: 10 } });
+        return { kind: "mixed", d, text: "Painful, but handled by the book.", lens: "Under the GDPR, a personal-data breach must normally be reported to the authority within 72 hours. Under the new directive, a security weakness can make a product defective.", src: "gdpr" }; } },
+      { id: "hide", b: "Restore the backups and say nothing", s: "No cost now", go: () => { addMissed("security", 20); const d = apply({ L: 25, T: -15, p: { accountability: -15, transparency: -20 } });
+        return { kind: "bad", d, text: "A security researcher publishes the breach. You missed the legal deadline.", lens: "Hiding a personal-data breach breaks the GDPR's notification duty and destroys trust.", src: "gdpr" }; } },
+      { id: "pay", b: "Pay the attackers to go away", s: "Costs 15 credits", go: () => { addMissed("security", 10); const d = apply({ R: -15, L: 10, T: -10, p: { accountability: -10 } });
+        return { kind: "bad", d, text: "They take the money, and you still have to report the breach.", lens: "Paying doesn't remove your duty to report, and it doesn't guarantee the data is safe.", src: "gdpr" }; } },
+    ] };
+  },
+  update: () => ({ title: "New model version", text: "Your team has a new model: about 10% more accurate, but it behaves differently in some edge cases.", choices: [
+    { id: "push", b: "Push it to everyone today", s: "Fast", go: () => { const pts = (F.has("logs") ? 0 : 8) + (harm() ? 12 : 0); addMissed("logs", F.has("logs") ? 0 : 8); addMissed("oversight", harm() ? 12 : 0);
+      const d = apply({ A: 10, L: pts, T: harm() ? -8 : 0 });
+      return { kind: pts ? "bad" : "mixed", d, text: (harm() ? "In one edge case the new version misbehaved, and nobody caught it. " : "") + (F.has("logs") ? "Your logs record which version made each decision." : "Without logs, you can't show which version made which decision."), lens: "Under the new directive, updates count: a maker is responsible for its software updates, and a substantial update can make the product a \"new\" one.", src: "pld" }; } },
+    { id: "test", b: "Test it on a sandbox copy of the twin, re-validate, document", s: "Costs 5 credits", go: () => { const d = apply({ R: -5, A: 10, T: 3, p: { accountability: 10 } });
+      return { kind: "good", d, text: "Testing the update on a copy of the twin before release: the twin protects itself.", lens: "Validate every update and keep the documentation. That evidence protects you if something goes wrong later.", src: "pld" }; } },
+    { id: "skip", b: "Skip the update", s: "No cost", go: () => { const d = apply({ A: -5 });
+      return { kind: "mixed", d, text: "No new risk, but the twin keeps drifting away from reality.", lens: "A twin that isn't maintained loses accuracy over time (model drift). Not updating is a risk too.", src: "bath" }; } },
+  ] }),
+  audit: () => {
+    const fx = [];
+    if (!F.has("consent")) fx.push(["No valid consent or clear legal basis", 10, "consent", "gdpr"]);
+    if (!F.has("dpia")) fx.push(["No data-protection impact assessment", 8, "dpia", "gdpr"]);
+    if (!F.has("logs")) fx.push(["No automatic logs for high-risk AI (AI Act Art. 12)", 12, "logs", "aiact"]);
+    if (!F.has("oversight")) fx.push(["No effective human oversight (AI Act Art. 14)", 12, "oversight", "aiact"]);
+    if (!F.has("explain")) fx.push(["No way to explain decisions to people", 6, "explain", "aiact"]);
+    if (!F.has("security")) fx.push(["No cybersecurity measures for high-risk AI (AI Act Art. 15)", 6, "security", "aiact"]);
+    const sum = fx.reduce((a, f) => a + f[1], 0);
+    const list = fx.length ? `<ul>${fx.map(f => `<li>${esc(f[0])}</li>`).join("")}</ul>` : "<p><b>The inspectors find nothing to report.</b></p>";
+    return { title: "Regulator audit", html: `The supervisory authority inspects ${esc(SC.name)}. Preliminary findings:${list}`, choices: [
+      { id: "coop", b: "Open your books and cooperate fully", s: "", go: () => { fx.forEach(f => addMissed(f[2], Math.round(f[1] * .7))); const d = apply(sum ? { L: Math.round(sum * .7), T: 3, p: { accountability: 10 } } : { L: -10, T: 10, p: { accountability: 10 } });
+        return { kind: sum ? "mixed" : "good", d, text: sum ? "Cooperation reduces the penalty, but the gaps are real." : "A clean audit. This is what good design looks like on paper.", lens: "High-risk AI needs logs (Art. 12), information for users (Art. 13), human oversight (Art. 14) and cybersecurity (Art. 15). Under the Digital Omnibus deal, these duties apply from December 2027 and August 2028.", src: "aiact" }; } },
+      { id: "stall", b: "Stall and send in the lawyers", s: "", go: () => { fx.forEach(f => addMissed(f[2], f[1])); const d = apply({ L: sum + 10, T: -5, p: { accountability: -10 } });
+        return { kind: "bad", d, text: "Stalling turns a fixable audit into an enforcement case.", lens: "Regulators look at how a company cooperates as well as at the gaps themselves.", src: "aiact" }; } },
+    ] };
+  },
+  exit: () => {
+    const e = SC.exit;
+    return { title: "The end of a twin", text: e.ask, choices: [
+      { id: "respect", b: "Follow the person's wishes: erase or freeze their twin, keep only anonymised statistics", s: F.has("consent") ? "Your consent records show what they wanted" : "Costs 4 credits: you have no record of their wishes", go: () => {
+        addMissed("consent", F.has("consent") ? 0 : 4); const d = apply(F.has("consent") ? { T: 8, p: { privacy: 15, autonomy: 10 } } : { R: -4, T: 5, p: { privacy: 10 } });
+        return { kind: "good", d, text: "Respecting the end of a twin is part of respecting the person.", lens: "Teller (2021) argues that rights over a twin, including after death or when someone leaves, should be agreed from the start. The GDPR gives people a right to have their personal data erased.", src: "teller" }; } },
+      { id: "keep", b: "Keep it for training: the data is valuable", s: "+5 credits", go: () => { const d = apply({ R: 5, L: F.has("consent") ? 8 : 15, T: -8, p: { privacy: -15 } }); addMissed("consent", F.has("consent") ? 0 : 7);
+        return { kind: "bad", d, text: "Reusing a person's twin against their wishes breaks both trust and the law.", lens: "Personal data can't simply be kept for a new purpose. Plan the end of every twin when you design it.", src: "teller" }; } },
+      { id: "c", b: e.c, s: "", go: () => { const d = apply({ L: scKey === "health" ? 10 : 20, T: -6, p: { privacy: -10, autonomy: -10 } });
+        return { kind: "bad", d, text: scKey === "health" ? "A talking copy of a dead person, made without his consent, raises deep ethical problems." : "The data is still there. It just isn't visible to them.", lens: e.cLens, src: scKey === "health" ? "favela" : "gdpr" }; } },
+    ] };
+  },
+};
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+let current = null;
+function openEvent(key) {
+  running = false; clearTimeout(monthTimer); renderKPIs();
+  current = { key, ev: EVENTS[key]() };
+  const ev = current.ev;
+  const o = document.createElement("div"); o.className = "overlay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+  o.innerHTML = `<div class="modal"><div class="alert">⚠ Month ${S.month} · Incident</div><h2>${esc(ev.title)}</h2>
+    <div class="situation">${ev.html || esc(ev.text)}</div><div class="kicker" style="margin-bottom:6px">What do you do?</div>
+    <div class="opts">${ev.choices.map((c, i) => `<button class="opt" onclick="choose(${i})"><b>${esc(c.b)}</b>${c.s ? `<span>${esc(c.s)}</span>` : ""}</button>`).join("")}</div></div>`;
+  document.body.appendChild(o);
+  log(`M${String(S.month).padStart(2, "0")} · INCIDENT: ${ev.title}`, "ev");
+  const first = o.querySelector(".opt"); if (first) first.focus();
+}
+function choose(i) {
+  const c = current.ev.choices[i], r = c.go();
+  S.decisions.push({ ev: current.key, title: current.ev.title, choice: c.id, label: c.b, kind: r.kind });
+  if (F.has("logs")) log(`M${String(S.month).padStart(2, "0")} · decision: ${c.b} · reason recorded`); else log(`M${String(S.month).padStart(2, "0")} · decision taken (not recorded)`, "none");
+  const fmt = (k, v) => v ? `<span style="color:${(k === "Legal risk" ? v < 0 : v > 0) ? "var(--ok)" : "var(--red)"}">${k} ${v > 0 ? "+" : ""}${Math.round(v)}</span>` : "";
+  const m = document.querySelector(".modal");
+  m.innerHTML = `<div class="alert" style="color:var(--green)">Month ${S.month} · Outcome</div><h2>${esc(current.ev.title)}</h2>
+    <div class="muted">You chose: <b>${esc(c.b)}</b></div>
+    <div class="outcome ${r.kind}">${esc(r.text)}<div class="deltas">${fmt("Trust", r.d.T)}${fmt("Legal risk", r.d.L)}${fmt("Reserve", r.d.R)}${fmt("Benefit", r.d.B)}</div></div>
+    <div class="lens"><div class="h">THE LEGAL & ETHICAL LENS</div>${esc(r.lens)}<div style="margin-top:6px;font-size:13px">Source: ${src(r.src)}</div></div>
+    <div style="margin-top:14px;text-align:right"><button class="btn" id="contbtn" onclick="continueRun()">Continue ▶</button></div>`;
+  renderKPIs({ T: r.d.T, L: r.d.L, R: r.d.R });
+  document.getElementById("contbtn").focus();
+}
+function closeModal() { document.querySelectorAll(".overlay").forEach(o => o.remove()); }
+function continueRun() {
+  closeModal(); running = true;
+  const pb = document.getElementById("playbtn"); if (pb) pb.textContent = "Pause";
+  renderKPIs(); scheduleMonth();
+}
+
+/* =====================================================================
+   4. REVIEW BOARD
+   ===================================================================== */
+const FLAG_TIPS = {
+  logs: ["Full decision logs", 8, "would have let you prove what happened instead of having a defect presumed against you."],
+  oversight: ["Trained reviewers with a stop button", 10, "would have caught the twin's mistakes before they hurt anyone."],
+  explain: ["Explanations + appeal", 10, "would have let people understand and challenge decisions without a fight."],
+  consent: ["Clear consent", 8, "would have given you a lawful basis and a record of people's wishes."],
+  dpia: ["An impact assessment (DPIA)", 6, "would have documented the risks before the regulator found them."],
+  bias: ["Subgroup bias testing", 8, "would have caught the accuracy gap before launch."],
+  security: ["Security by design", 10, "would have blocked the attack."],
+  contract: ["A negotiated contract", 6, "would have settled who pays when the sensor failed."],
+};
+function showVerdict() {
+  stopAll(); closeModal();
+  const benefitMax = 140, ben = clamp(S.benefit / benefitMax * 100);
+  S.p.beneficence = ben;
+  const P = PRINCIPLES.map(([k, n]) => [n, clamp(Math.round(S.p[k] ?? 50))]);
+  const ethics = P.reduce((a, [, v]) => a + v, 0) / P.length;
+  const score = Math.round(clamp(ben * .3 + S.T * .25 + (100 - S.L) * .3 + ethics * .15 - Math.min(8, Math.max(0, -S.reserve) * .5)));
+  let title, line;
+  if (S.L >= 70) { title = "Defendant of the Year"; line = "Your twin did things, but the lawsuits will outlive it."; }
+  else if (ben < 35 && ethics >= 60) { title = "Ethical but Idle"; line = "Spotless, but the twin barely helped anyone. Being responsible also means delivering benefit."; }
+  else if (S.T < 35) { title = "Black Box Builder"; line = "It may work, but nobody trusts it, and an untrusted twin is soon switched off."; }
+  else if (score >= 72) { title = "Responsible Twin Architect"; line = "Useful, trusted and defensible. This is what the law and the ethics literature are asking for."; }
+  else if (score >= 55) { title = "Promising, with gaps"; line = "A good twin with a few weak spots. Fix them before the next audit."; }
+  else { title = "Back to the drawing board"; line = "Too many gaps between what the twin does and what you can justify."; }
+
+  const goods = [], bads = [];
+  if (F.has("logs")) goods.push("Decision logs gave you evidence when it mattered."); else bads.push("No decision logs: you couldn't prove what your twin did.");
+  if (F.has("oversight")) goods.push("Trained human oversight with a stop button."); else bads.push("Humans only rubber-stamped the twin. That is not oversight.");
+  if (F.has("consent")) goods.push("People gave clear, informed consent."); else bads.push("Consent was hidden in the terms and conditions.");
+  if (F.has("explain")) goods.push("People could understand and challenge decisions."); else bads.push("A black box: nobody could see why it decided.");
+  if (F.has("bias")) goods.push("Tested for bias before launch."); else bads.push("No bias testing before launch.");
+  if (F.has("act") && !F.has("oversight")) bads.push("An acting twin with no effective human oversight is the riskiest design there is.");
+  S.decisions.forEach(d => { if (d.kind === "bad") bads.push(`${d.title}: you chose "${d.label}".`); });
+  if (S.reserve < 0) bads.push(`You overspent your emergency reserve by ${Math.round(-S.reserve)} credits.`);
+
+  const tips = Object.entries(S.missed).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([k, v]) => `<div class="finding"><span class="ic t">!</span><div><b>${esc(FLAG_TIPS[k][0])}</b> (${FLAG_TIPS[k][1]} credits) ${esc(FLAG_TIPS[k][2])} <span class="muted">≈ ${Math.round(v)} legal-risk points avoided.</span></div></div>`).join("");
+
+  const run = { at: new Date().toISOString().slice(0, 16).replace("T", " "), sc: SC.name, title, score, ben: Math.round(S.benefit), T: Math.round(S.T), L: Math.round(S.L) };
+  try { const h = JSON.parse(localStorage.getItem("twinArchitectRuns") || "[]"); h.unshift(run); localStorage.setItem("twinArchitectRuns", JSON.stringify(h.slice(0, 12))); } catch (e) {}
+
+  app.innerHTML = `<div class="kicker">Step 3 of 3 · The Review Board · ${esc(SC.name)}</div>
+    <h1>Twin on Trial: the verdict</h1>
+    <div class="verdict"><div>
+      <div class="badge"><div class="kicker" style="color:#9FD9CF">Overall score</div><div class="score">${score}</div><div class="title">${esc(title)}</div><div style="opacity:.9;margin-top:6px">${esc(line)}</div></div>
+      <div class="kpis">
+        <div class="kpi"><div class="l">Benefit</div><div class="n" style="color:var(--teal)">${Math.round(S.benefit)}</div><div class="l" style="font-weight:500">${esc(SC.benefitUnit)}</div></div>
+        <div class="kpi"><div class="l">Public trust</div><div class="n" style="color:var(--ok)">${Math.round(S.T)}</div><div class="l" style="font-weight:500">out of 100</div></div>
+        <div class="kpi"><div class="l">Legal risk</div><div class="n" style="color:var(--red)">${Math.round(S.L)}</div><div class="l" style="font-weight:500">lower is better</div></div>
+        <div class="kpi"><div class="l">Reserve left</div><div class="n">${Math.round(S.reserve)}</div><div class="l" style="font-weight:500">credits</div></div>
+      </div>
+      <h2 style="margin-top:18px">Findings</h2>
+      <div class="card">${goods.map(g => `<div class="finding"><span class="ic g">✓</span><div>${esc(g)}</div></div>`).join("")}${bads.map(b => `<div class="finding"><span class="ic b">✕</span><div>${esc(b)}</div></div>`).join("")}</div>
+      ${tips ? `<h2 style="margin-top:18px">What would have changed the outcome?</h2><div class="card">${tips}</div>` : ""}
+    </div><div>
+      <div class="card"><div class="kicker">Your ethics profile</div>${radar(P)}<div class="muted" style="font-size:13px">Based on the ethical principles for digital twins: privacy, fairness, transparency, accountability, human agency and real benefit.</div></div>
+      <div class="card" style="margin-top:14px"><div class="kicker">Discuss with your group</div>
+        <ul style="margin:6px 0 0 18px;padding:0"><li>Which choice saved or cost you the most, and was it legal or ethical?</li><li>Did anyone get high benefit <i>and</i> low legal risk? How?</li><li>If the twin acts by itself, who should answer when it is wrong?</li></ul></div>
+      <div class="row" style="margin-top:14px"><button class="btn" onclick="pickScenario('${scKey}')">Rebuild this twin</button><button class="btn alt" onclick="showIntro()">Try another twin</button><button class="btn alt" onclick="copySummary()">Copy result</button></div>
+      <div id="copied" class="muted" style="margin-top:6px"></div>
+    </div></div>
+    <h2 style="margin-top:24px">Sources used in this simulation</h2>
+    <ul>${Object.values(SRC).map(([n, u]) => `<li>${esc(n)}: <a href="${u}" target="_blank" rel="noopener">${u}</a></li>`).join("")}</ul>
+    ${historyTable()}`;
+  window.scrollTo(0, 0);
+  window._summary = `Twin Architect · ${SC.name}: ${score}/100, "${title}". Benefit ${Math.round(S.benefit)} ${SC.benefitUnit}, trust ${Math.round(S.T)}, legal risk ${Math.round(S.L)}.`;
+}
+function copySummary() { navigator.clipboard && navigator.clipboard.writeText(window._summary).then(() => { document.getElementById("copied").textContent = "Copied. Paste it in your group chat."; }, () => {}); }
+function radar(P) {
+  const n = P.length, cx = 170, cy = 150, R = 110, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 100, cy + Math.sin(a) * R * v / 100]; };
+  const ring = v => P.map((_, i) => pt(i, v).join(",")).join(" ");
+  return `<svg viewBox="0 0 340 300" width="100%" role="img" aria-label="Ethics profile radar chart">
+    ${[25, 50, 75, 100].map(v => `<polygon points="${ring(v)}" fill="none" stroke="#D5E0DC"/>`).join("")}
+    ${P.map((_, i) => { const [x, y] = pt(i, 100); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#D5E0DC"/>`; }).join("")}
+    <polygon points="${P.map(([, v], i) => pt(i, v).join(",")).join(" ")}" fill="rgba(31,92,78,.25)" stroke="#1F5C4E" stroke-width="2.5"/>
+    ${P.map(([name, v], i) => { const [x, y] = pt(i, 122); const [dx, dy] = pt(i, v); return `<circle cx="${dx}" cy="${dy}" r="4" fill="#1F5C4E"/><text x="${x}" y="${y}" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="#17211E">${esc(name)} ${v}</text>`; }).join("")}
+  </svg>`;
+}
+function historyTable() {
+  let h = []; try { h = JSON.parse(localStorage.getItem("twinArchitectRuns") || "[]"); } catch (e) {}
+  if (!h.length) return "";
+  return `<h2 style="margin-top:26px">Your recent runs</h2><table class="hist"><tr><th>When</th><th>Twin</th><th>Result</th><th>Score</th><th>Benefit</th><th>Trust</th><th>Legal risk</th></tr>
+    ${h.map(r => `<tr><td>${esc(r.at)}</td><td>${esc(r.sc)}</td><td>${esc(r.title)}</td><td><b>${r.score}</b></td><td>${r.ben}</td><td>${r.T}</td><td>${r.L}</td></tr>`).join("")}</table>`;
+}
+
+window.addEventListener("keydown", e => { if (e.key === " " && document.getElementById("playbtn") && !document.querySelector(".overlay") && e.target === document.body) { e.preventDefault(); togglePlay(); } });
+showIntro();
+</script>
+</body>
+</html>
