@@ -1,5 +1,7 @@
 -r requirements.txt
 pytest>=8
+# test client: new Starlette uses httpx2, older Starlette falls back to httpx
+httpx2>=2.0
 httpx>=0.27
 # only for tools/make_qr_poster.py
 segno>=1.6
